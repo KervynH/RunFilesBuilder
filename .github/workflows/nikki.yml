@@ -24,9 +24,16 @@ jobs:
       
       - name: Fetch latest release tag from nikki
         id: fetch_latest_tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          latest_tag=$(curl -s https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases/latest | jq -r '.tag_name')
-          
+          # 带 token 请求，避免共享 runner 的匿名 API 限流；结果存盘供后续步骤复用
+          curl -sfSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases/latest -o release.json
+          latest_tag=$(jq -r '.tag_name' release.json)
+          if [ -z "$latest_tag" ] || [ "$latest_tag" = "null" ]; then
+            echo "获取 nikki 最新版本失败"; exit 1
+          fi
           echo "LATEST_TAG=$latest_tag" >> $GITHUB_ENV
           # https://github.com/nikkinikki-org/OpenWrt-nikki/releases/download/v1.17.5/nikki_aarch64_cortex-a53-openwrt-23.05.tar.gz
 
@@ -35,8 +42,11 @@ jobs:
 
       - name: Download latest nikki files
         run: |
-          curl -LO $(curl -s https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases/latest | grep -oP '"browser_download_url":\s*".*nikki_aarch64_cortex-a53-openwrt-24.10.tar.gz"' | cut -d '"' -f 4)
-          curl -LO $(curl -s https://api.github.com/repos/nikkinikki-org/OpenWrt-nikki/releases/latest | grep -oP '"browser_download_url":\s*".*nikki_x86_64-openwrt-24.10.tar.gz"' | cut -d '"' -f 4)
+          for f in nikki_aarch64_cortex-a53-openwrt-24.10.tar.gz nikki_x86_64-openwrt-24.10.tar.gz; do
+            url=$(jq -r --arg f "$f" '.assets[].browser_download_url | select(endswith("/" + $f))' release.json)
+            [ -n "$url" ] || { echo "release 中找不到 $f"; exit 1; }
+            curl -fSL --retry 3 -O "$url"
+          done
           tar --one-top-level=nikki_aarch64_cortex-a53-openwrt-24.10 -xvzf nikki_aarch64_cortex-a53-openwrt-24.10.tar.gz
           tar --one-top-level=nikki_x86_64-openwrt-24.10 -xvzf nikki_x86_64-openwrt-24.10.tar.gz
 
