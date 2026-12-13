@@ -10,6 +10,9 @@ name: Make Argon Theme run files
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   make-run:
     runs-on: ubuntu-22.04

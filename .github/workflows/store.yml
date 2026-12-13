@@ -10,6 +10,9 @@ name: Make iStore run file
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   make-run:
     runs-on: ubuntu-22.04
