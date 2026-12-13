@@ -45,6 +45,8 @@ jobs:
           mkdir nikki_x86_64 nikki_aarch64_cortex-a53
           cp nikki_x86_64-openwrt-24.10/*.ipk nikki_x86_64/
           cp nikki_aarch64_cortex-a53-openwrt-24.10/*.ipk nikki_aarch64_cortex-a53/
+          # mihomo-alpha 与 mihomo-meta 互斥（CONFLICTS），只保留上游默认的 mihomo-meta
+          rm -f nikki_x86_64/mihomo-alpha_*.ipk nikki_aarch64_cortex-a53/mihomo-alpha_*.ipk
           # 保存当前路径并进入目标目录
           pushd "nikki_x86_64" >/dev/null || exit 1
           for file in *~*.ipk; do
